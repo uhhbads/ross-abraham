@@ -1,0 +1,164 @@
+# Corn Kernel Aflatoxin Detection - Configuration
+# EfficientDet-Lite optimized for Raspberry Pi 4 deployment
+
+# Project paths
+paths:
+  root: "d:/CODE/Aperture/ross_abraham"
+  dataset: "dataset"
+  images: "dataset/images"
+  annotations: "dataset/annotations"
+  models: "models"
+  outputs: "outputs"
+
+# Dataset configuration
+dataset:
+  num_classes: 3
+  classes:
+    0: "aflatoxin"
+    1: "healthy"
+    2: "non_aflatoxin_disease"
+  class_names: ["aflatoxin", "healthy", "non_aflatoxin_disease"]
+  
+  # Train/val/test split ratios
+  split_ratios:
+    train: 0.7
+    val: 0.2
+    test: 0.1
+  
+  # Annotation format: 'coco' or 'yolo'
+  annotation_format: "yolo"
+
+# Model configuration
+model:
+  # Architecture: efficientdet-lite0 for RPi4 deployment
+  # Options: efficientdet-lite0, efficientdet-lite1, efficientdet-lite2
+  architecture: "efficientdet-lite0"
+  pretrained: true
+  input_size: 320  # EfficientDet-Lite0 default, good for RPi4
+  
+  # Detection parameters
+  conf_threshold: 0.25
+  iou_threshold: 0.45
+  max_detections: 20  # ~10 kernels expected, buffer for safety
+  
+  # EfficientDet-specific settings
+  backbone: "efficientnet-b0"
+  bifpn_channels: 64
+  bifpn_layers: 3
+  num_anchors: 9
+
+# Training configuration
+training:
+  epochs: 100
+  batch_size: 16
+  
+  # Optimizer
+  optimizer: "AdamW"
+  learning_rate: 0.001
+  weight_decay: 0.0005
+  
+  # Learning rate scheduler
+  scheduler: "cosine"
+  warmup_epochs: 3
+  min_lr: 0.0001
+  
+  # Early stopping
+  early_stopping:
+    enabled: true
+    patience: 15
+    min_delta: 0.001
+  
+  # Checkpointing
+  save_best: true
+  save_period: 10  # Save every N epochs
+  
+  # Mixed precision training
+  amp: true
+  
+  # Workers for data loading
+  workers: 4
+
+# Augmentation configuration
+augmentation:
+  # Synthetic augmentation toggles
+  mosaic:
+    enabled: true
+    probability: 0.5
+  
+  copy_paste:
+    enabled: true
+    probability: 0.3
+    max_objects: 5
+  
+  mixup:
+    enabled: true
+    probability: 0.1
+    alpha: 0.5
+  
+  # Basic augmentations
+  horizontal_flip: 0.5
+  vertical_flip: 0.5
+  rotation:
+    enabled: true
+    limit: 45
+    probability: 0.5
+  
+  # Color augmentations (important for corn kernel variations)
+  color_jitter:
+    enabled: true
+    probability: 0.8
+    brightness: 0.3
+    contrast: 0.3
+    saturation: 0.3
+    hue: 0.1
+  
+  # Blur and noise
+  blur:
+    enabled: true
+    probability: 0.2
+    blur_limit: 7
+  
+  noise:
+    enabled: true
+    probability: 0.2
+    var_limit: [10, 50]
+  
+  # Scale and crop
+  scale:
+    min: 0.8
+    max: 1.2
+
+# Export configuration (for RPi4 deployment)
+export:
+  # Export formats
+  formats: ["onnx", "tflite"]
+  
+  # ONNX settings
+  onnx:
+    opset: 13
+    dynamic: false
+    simplify: true
+  
+  # TFLite settings
+  tflite:
+    quantization: "int8"  # Options: fp32, fp16, int8
+    calibration_images: 100
+
+# Raspberry Pi 4 deployment settings
+deployment:
+  target: "raspberry_pi_4"
+  input_size: 416
+  num_threads: 4
+  
+  # Inference framework
+  framework: "tflite"  # Options: tflite, onnx, ncnn
+  
+  # Performance targets
+  target_fps: 10
+  max_latency_ms: 150
+
+# Logging
+logging:
+  level: "INFO"
+  tensorboard: true
+  save_predictions: true
